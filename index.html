@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#060913">
+  <meta name="theme-color" content="#061710">
   <meta property="og:type" content="website">
   <meta property="og:title" content="🎄 Invitación de Nochebuena · 24 de Diciembre">
   <meta property="og:description" content="Tienes un regalo esperándote ✨ Tócalo para abrir tu invitación especial de Nochebuena.">
@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@700&family=Poppins:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body data-tema="nocturno">
+<body data-tema="clasico">
 
   <!-- Capa 2D de nieve mágica, confeti dorado y fuegos artificiales -->
   <canvas id="fuegos"></canvas>
@@ -26,35 +26,8 @@
   </div>
 
   <div class="controles-top">
-    <button id="btnTemaToggle" class="icon-btn oculto" aria-label="Cambiar colores y enlaces" title="Opciones de color y enlaces">🎨</button>
     <button id="mute" class="icon-btn oculto" aria-label="Silenciar o activar sonido" title="Sonido">🔊</button>
   </div>
-
-  <!-- Panel discreto de vista previa (se oculta poniendo modoEditor: false en CONFIG) -->
-  <aside id="panelEditor" class="panel-editor oculto" aria-label="Opciones de personalización">
-    <div class="editor-cabecera">
-      <strong>Vista previa</strong>
-      <button id="cerrarEditor" class="editor-cerrar" aria-label="Cerrar panel">✕</button>
-    </div>
-    <p class="editor-label">Paleta de colores:</p>
-    <div class="tema-opciones" id="temaOpciones">
-      <button type="button" class="tema-chip" data-set-tema="nocturno">
-        <span class="swatch swatch-nocturno"></span>Noche elegante
-      </button>
-      <button type="button" class="tema-chip" data-set-tema="clasico">
-        <span class="swatch swatch-clasico"></span>Clásico cálido
-      </button>
-      <button type="button" class="tema-chip" data-set-tema="invierno">
-        <span class="swatch swatch-invierno"></span>Invierno mágico
-      </button>
-    </div>
-    <p class="editor-label">Crear enlace para un invitado:</p>
-    <div class="editor-link-row">
-      <input id="inputInvitado" type="text" placeholder="Ej: Carlos o Familia Pérez" autocomplete="off">
-      <button type="button" id="btnCopiarLink" class="btn-mini">Copiar</button>
-    </div>
-    <small id="feedbackLink" class="editor-feedback">Tip: cambia <code>modoEditor: false</code> en script.js antes de compartir.</small>
-  </aside>
 
   <!-- 1. LA CAJA DE REGALO NAVIDEÑA -->
   <section class="capa activa" id="capaRegalo">
@@ -122,40 +95,53 @@
       <small class="toca">toca el sobre para abrirla</small>
     </div>
 
-    <article class="carta">
-      <div class="carta-decoracion" id="cartaDecoracion" aria-hidden="true"></div>
-      <p class="etiqueta-evento" id="etiquetaEvento"></p>
-      <h3 id="saludo"></h3>
-      <div class="texto" id="texto"></div>
+    <div class="carta-layout" id="cartaLayout">
+      <!-- Costado izquierdo: Colores de vestimenta por familia -->
+      <aside class="panel-lateral panel-familias" aria-label="Colores de vestimenta por familia">
+        <h4 class="panel-titulo">🎨 Colores por familia</h4>
+        <p class="panel-sub">Vestimenta para Nochebuena</p>
+        <ul class="lista-familias" id="listaFamilias"></ul>
+      </aside>
 
-      <!-- Tarjeta con los detalles clave de la reunión -->
-      <div class="detalles-evento" id="detallesEvento">
-        <div class="detalle">
-          <span class="detalle-ico">📅</span>
-          <div><strong>Fecha</strong><span id="detFecha"></span></div>
-        </div>
-        <div class="detalle">
-          <span class="detalle-ico">🕘</span>
-          <div><strong>Hora</strong><span id="detHora"></span></div>
-        </div>
-        <div class="detalle">
-          <span class="detalle-ico">📍</span>
-          <div><strong>Lugar</strong><span id="detLugar"></span></div>
-        </div>
-        <div class="detalle" id="filaDetalleExtra">
-          <span class="detalle-ico">🎁</span>
-          <div><strong id="detExtraTitulo">Detalle</strong><span id="detExtra"></span></div>
-        </div>
-      </div>
+      <!-- Centro: Carta oficial de invitación -->
+      <article class="carta">
+        <div class="carta-decoracion" id="cartaDecoracion" aria-hidden="true"></div>
+        <p class="etiqueta-evento" id="etiquetaEvento"></p>
+        <h3 id="saludo"></h3>
+        <div class="texto" id="texto"></div>
 
-      <p class="firma" id="firma"></p>
+        <!-- Tarjeta con los detalles clave de la reunión -->
+        <div class="detalles-evento" id="detallesEvento">
+          <div class="detalle">
+            <span class="detalle-ico">📅</span>
+            <div><strong>Fecha</strong><span id="detFecha"></span></div>
+          </div>
+          <div class="detalle">
+            <span class="detalle-ico">🕘</span>
+            <div><strong>Hora</strong><span id="detHora"></span></div>
+          </div>
+          <div class="detalle">
+            <span class="detalle-ico">📍</span>
+            <div><strong>Lugar</strong><span id="detLugar"></span></div>
+          </div>
+          <div class="detalle" id="filaDetalleExtra">
+            <span class="detalle-ico">🎁</span>
+            <div><strong id="detExtraTitulo">Detalle</strong><span id="detExtra"></span></div>
+          </div>
+        </div>
 
-      <div class="acciones-carta">
-        <a class="btn btn-whatsapp" id="bWhatsapp" href="#" target="_blank" rel="noopener noreferrer">✅ Confirmar por WhatsApp</a>
-        <a class="btn sec btn-mapa" id="bMapa" href="#" target="_blank" rel="noopener noreferrer">📍 Ver ubicación</a>
-      </div>
-      <button class="btn btn-cerrar-carta" id="bCerrarCarta">Seguir celebrando ✨</button>
-    </article>
+        <p class="firma" id="firma"></p>
+        <button class="btn btn-cerrar-carta" id="bCerrarCarta">Seguir celebrando ✨</button>
+      </article>
+
+      <!-- Costado derecho: Intercambio 2026 -->
+      <aside class="panel-lateral panel-intercambio" aria-label="Lista de Intercambio 2026">
+        <h4 class="panel-titulo">🎁 Intercambio 2026</h4>
+        <p class="panel-sub">Quién regala a quién</p>
+        <input type="search" id="buscarIntercambio" class="buscador-intercambio" placeholder="🔍 Busca tu nombre..." autocomplete="off">
+        <ul class="lista-intercambio" id="listaIntercambio"></ul>
+      </aside>
+    </div>
   </section>
 
   <!-- 5. SORPRESA ANIMADA: TRINEO DE SANTA + PROGRAMA DE NOCHEBUENA -->

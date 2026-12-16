@@ -719,23 +719,33 @@ canvas.webgl-bg {
 }
 .sobre.abierto .sello { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
 
-#capaCarta .carta { display: none; }
+#capaCarta .carta-layout { display: none; }
+#capaCarta.leyendo {
+  justify-content: center;
+  padding-top: calc(64px + env(safe-area-inset-top));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
 #capaCarta.leyendo .sobre-carta { display: none; }
-#capaCarta.leyendo .carta {
-  display: block;
+#capaCarta.leyendo .carta-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 285px) minmax(340px, 440px) minmax(250px, 300px);
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: min(96vw, 1120px);
   animation: aparecerCarta .7s cubic-bezier(.2, 1.35, .4, 1);
 }
 @keyframes aparecerCarta {
-  from { transform: scale(.7) translateY(36px); opacity: 0; }
+  from { transform: scale(.86) translateY(30px); opacity: 0; }
 }
 
 .carta {
   position: relative;
-  width: min(92vw, 445px);
-  max-height: calc(86dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  width: 100%;
+  max-height: calc(84dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 24px 20px 20px;
+  padding: 24px 22px 20px;
   border-radius: 18px;
   text-align: left;
   color: var(--carta-texto);
@@ -745,6 +755,136 @@ canvas.webgl-bg {
     0 0 0 6px var(--carta-bg2),
     0 0 0 8px var(--acento),
     0 18px 55px rgba(0, 0, 0, .6);
+}
+
+/* Paneles laterales: Colores por familia e Intercambio 2026 */
+.panel-lateral {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(80dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 16px 15px;
+  border-radius: 18px;
+  text-align: left;
+  background: rgba(10, 14, 28, .82);
+  border: 1.5px solid var(--brillo-primario);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .55), inset 0 0 24px rgba(255, 255, 255, .03);
+  backdrop-filter: blur(10px);
+}
+.panel-titulo {
+  margin: 0;
+  font-family: 'Dancing Script', cursive;
+  font-size: 27px;
+  line-height: 1.1;
+  color: var(--primario-claro);
+  text-shadow: 0 0 10px var(--brillo-primario);
+  text-align: center;
+}
+.panel-sub {
+  margin: 2px 0 10px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  text-align: center;
+  color: rgba(255, 255, 255, .68);
+}
+
+.lista-familias,
+.lista-intercambio {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.item-familia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+.color-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 0 10px currentColor;
+}
+.familia-info strong {
+  display: block;
+  font-size: 13px;
+  color: #fff;
+  line-height: 1.2;
+}
+.familia-info span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  opacity: .9;
+}
+
+.buscador-intercambio {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--brillo-primario);
+  background: rgba(255, 255, 255, .09);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.buscador-intercambio::placeholder {
+  color: rgba(255, 255, 255, .58);
+}
+.buscador-intercambio:focus {
+  background: rgba(255, 255, 255, .14);
+  border-color: var(--primario);
+}
+
+.item-intercambio {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .055);
+  border: 1px solid rgba(255, 255, 255, .08);
+  font-size: 12.8px;
+}
+.item-intercambio.destacado {
+  background: rgba(246, 201, 91, .2);
+  border-color: var(--primario);
+  box-shadow: 0 0 14px var(--brillo-primario);
+}
+.item-intercambio .da {
+  font-weight: 600;
+  color: var(--primario-claro);
+}
+.item-intercambio .flecha {
+  color: var(--acento-claro);
+  font-weight: 700;
+  font-size: 12px;
+}
+.item-intercambio .recibe {
+  text-align: right;
+  color: #fff;
+}
+.intercambio-vacio {
+  padding: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  opacity: .72;
 }
 
 .carta-decoracion {
@@ -830,33 +970,11 @@ canvas.webgl-bg {
   color: var(--carta-titulo);
 }
 
-.acciones-carta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.btn-whatsapp {
-  background: linear-gradient(135deg, #2ee071, #19a94e);
-  color: #fff;
-  box-shadow: 0 4px 18px rgba(25, 169, 78, .38);
-  font-size: 13.5px;
-  padding: 10px 16px;
-}
-.btn-mapa {
-  background: rgba(0, 0, 0, .07);
-  border-color: var(--carta-borde);
-  color: var(--carta-texto);
-  box-shadow: none;
-  font-size: 13.5px;
-  padding: 10px 16px;
-}
 .btn-cerrar-carta {
   display: flex;
-  margin: 4px auto 0;
+  margin: 8px auto 0;
   font-size: 14px;
-  padding: 10px 22px;
+  padding: 10px 24px;
 }
 
 /* =====================================================
@@ -960,6 +1078,33 @@ canvas.webgl-bg {
   margin-bottom: 24px;
 }
 
+@media (max-width: 1020px) {
+  #capaCarta.leyendo {
+    justify-content: flex-start;
+  }
+  #capaCarta.leyendo .carta-layout {
+    grid-template-columns: 1fr;
+    width: min(94vw, 460px);
+    gap: 14px;
+  }
+  .carta {
+    order: 1;
+    max-height: none;
+    overflow-y: visible;
+  }
+  .panel-familias {
+    order: 2;
+    max-height: none;
+  }
+  .panel-intercambio {
+    order: 3;
+    max-height: 390px;
+  }
+  .buscador-intercambio {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 480px) {
   .capa {
     padding: calc(16px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
@@ -974,12 +1119,6 @@ canvas.webgl-bg {
   }
   .cd-item {
     min-width: 38px;
-  }
-  .acciones-carta {
-    flex-direction: column;
-  }
-  .acciones-carta .btn {
-    width: 100%;
   }
   #pie .btn {
     font-size: 13.5px;
