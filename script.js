@@ -19,8 +19,8 @@ const CONFIG = {
     fecha: "Jueves 24 de diciembre de 2026",
     hora: "8:00 PM",
     lugar: "Casa de: Papá Julio y Mamá Toribia",
-    detalleExtraTitulo: "Vestimenta e intercambio",
-    detalleExtra: "Cada familia viene con su color designado y su obsequio para el Intercambio 2026 🎁"
+    detalleExtraTitulo: "Vestimenta e intercambio de regalos",
+    detalleExtra: "Cada familia viene con su color designado y su obsequio para el Intercambio de regalos 2026 🎁"
   },
 
   // Firma al final de la carta
@@ -32,7 +32,7 @@ const CONFIG = {
   // Mensaje de la invitación (100 % familiar)
   carta: [
     "Llega la noche más especial del año y nuestra mayor alegría es celebrarla unidos como familia. Los esperamos en casa de Papá Julio y Mamá Toribia para compartir una Nochebuena llena de abrazos, risas y buenos deseos.",
-    "Recuerden venir vestidos con el color asignado a su familia y traer su obsequio preparado para nuestro esperado Intercambio 2026 (pueden revisar ambas listas aquí mismo).",
+    "Recuerden venir vestidos con el color asignado a su familia y traer su obsequio preparado para nuestro esperado Intercambio de regalos 2026 (pueden revisar ambas listas aquí mismo).",
     "¡Nada se compara con celebrar juntos el 24 de diciembre! Los esperamos con el corazón abierto."
   ],
 
@@ -40,8 +40,8 @@ const CONFIG = {
   coloresFamilias: [
     { color: "Rojo",     hex: "#e63946", familia: "Familia Pahe Urquiola" },
     { color: "Morado",   hex: "#a855f7", familia: "Familia Quispe Pahe" },
-    { color: "Celeste",  hex: "#38bdf8", familia: "Familia Quispe Yeni" },
-    { color: "Azul",     hex: "#2563eb", familia: "Familia Quispe Suelen" },
+    { color: "Celeste",  hex: "#38bdf8", familia: "Familia Victor y Jenny" },
+    { color: "Azul",     hex: "#2563eb", familia: "Familia Rudy y Suelen" },
     { color: "Amarillo", hex: "#facc15", familia: "Familia Rondo Pahe" },
     { color: "Verde",    hex: "#22c55e", familia: "Familia Huanca Pahe" },
     { color: "Naranja",  hex: "#fb923c", familia: "Familia Paucara Pahe" }
@@ -54,12 +54,12 @@ const CONFIG = {
     ["Bladimir", "Rene"],
     ["Roberto", "Rubi"],
     ["Rene", "Luis"],
-    ["Leo", "Yeni"],
+    ["Leo", "Jenny"],
     ["Diana", "Carmen"],
     ["Estefany", "Jade"],
     ["Celeste", "Franco"],
     ["Victor", "Cory"],
-    ["Yeni", "Roger"],
+    ["Jenny", "Roger"],
     ["Esmeralda", "Toribia"],
     ["Jade", "Estefani"],
     ["Ruby", "Suelen"],
@@ -85,7 +85,7 @@ const CONFIG = {
   programa: [
     { ico: "🥂", titulo: "8:00 PM · Bienvenida en familia", desc: "Nos reunimos en casa de Papá Julio y Mamá Toribia con fotos por color." },
     { ico: "🍽️", titulo: "9:30 PM · Cena de Nochebuena", desc: "Compartimos la mesa y los sabores tradicionales de Navidad." },
-    { ico: "🎁", titulo: "11:00 PM · Intercambio 2026", desc: "Entrega de obsequios, risas y momentos inolvidables." },
+    { ico: "🎁", titulo: "11:00 PM · Intercambio de regalos", desc: "Entrega de obsequios, risas y momentos inolvidables." },
     { ico: "🎄", titulo: "12:00 AM · ¡Feliz Navidad!", desc: "Brindis de medianoche y abrazos para toda la familia." }
   ],
   notaSorpresa: "Que la paz y el amor de esta Nochebuena bendigan a toda nuestra familia ✨🎄"
