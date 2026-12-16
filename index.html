@@ -99,7 +99,7 @@
       <!-- Costado izquierdo: Colores de vestimenta por familia -->
       <aside class="panel-lateral panel-familias" aria-label="Colores de vestimenta por familia">
         <h4 class="panel-titulo">🎨 Colores por familia</h4>
-        <p class="panel-sub">Vestimenta y algo para compartir de ese color</p>
+        <p class="panel-sub">Vestimenta, algo para compartir y 30 golosinas de tu color</p>
         <ul class="lista-familias" id="listaFamilias"></ul>
       </aside>
 
@@ -153,8 +153,11 @@
     <button class="btn oculto" id="bCerrarSorpresa">¡Nos vemos el 24! 🎄</button>
   </section>
 
-  <!-- Música opcional: coloca tu canción como musica.mp3 en esta carpeta -->
-  <audio id="musica" src="musica.mp3" loop></audio>
+  <!-- Música opcional:
+       - Pon "chuntunquis.mp3" para alternar Noche de Paz + Chuntunquis de mi tierra
+       - O pon "musica.mp3" para reproducir solo esa canción en bucle -->
+  <audio id="musica" src="musica.mp3" loop preload="auto"></audio>
+  <audio id="audioChuntunqui" src="chuntunquis.mp3" preload="auto"></audio>
 
   <!-- Three.js para el árbol 3D y nieve -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

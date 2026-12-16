@@ -19,20 +19,21 @@ const CONFIG = {
     fecha: "Jueves 24 de diciembre de 2026",
     hora: "8:00 PM",
     lugar: "Casa de: Papá Julio y Mamá Toribia",
-    detalleExtraTitulo: "Color familiar y regalos",
-    detalleExtra: "Cada familia viene vestida de su color, trae algo para compartir de ese mismo color y su obsequio para el Intercambio de regalos 2026 🎁"
+    detalleExtraTitulo: "Color familiar, dulces y regalos",
+    detalleExtra: "Ven vestido del color de tu familia, trae algo para compartir y 30 unidades de alguna golosina de ese color, más tu obsequio para el Intercambio de regalos 2026 🍬🎁"
   },
 
   // Firma al final de la carta
   firma: "Con todo nuestro cariño, ¡los esperamos! ✨",
 
-  // Nombre de la canción si agregas un archivo musica.mp3 en esta misma carpeta
-  cancion: "Noche de Paz · Navidad",
+  // Nombre de la canción si agregas musica.mp3 o chuntunquis.mp3 en esta carpeta
+  cancion: "Chuntunquis de mi tierra · Nueva Vida y Misión de Fe",
 
   // Mensaje de la invitación (100 % familiar)
   carta: [
     "Llega la noche más especial del año y nuestra mayor alegría es celebrarla unidos como familia. Los esperamos en casa de Papá Julio y Mamá Toribia para compartir una Nochebuena llena de abrazos, risas y buenos deseos.",
     "Recuerden venir vestidos con el color asignado a su familia, traer algo rico para compartir de ese mismo color y su obsequio preparado para nuestro esperado Intercambio de regalos 2026 (pueden revisar ambas listas aquí mismo).",
+    "Además, cada persona deberá traer 30 unidades de alguna golosina del color asignado a su familia, para que al final de la noche todos nos llevemos nuestra propia bolsita de dulces. 🍬✨",
     "¡Nada se compara con celebrar juntos el 24 de diciembre! Los esperamos con el corazón abierto."
   ],
 
@@ -1826,27 +1827,57 @@ function sonidoExplosion() {
   src.start();
 }
 
-// Alterna automáticamente: 1) Noche de Paz -> 2) Chuntunqui Navideño -> repite
-const LISTA_CANCIONES = [
-  { nombre: "Noche de Paz · Celesta 🎶", durMs: 34500, tocar: cajaMusicalNavidad },
-  { nombre: "Chuntunqui Navideño 🪕🎄", durMs: 25200, tocar: chuntunquiNavidad }
-];
+// Alterna automáticamente: 1) Noche de Paz -> 2) Chuntunquis de mi tierra (MP3 si existe, o versión sintetizada)
+let tieneMp3Chuntunqui = false;
 
 function reproducirSiguientePista() {
   clearTimeout(timerMusica);
-  const pista = LISTA_CANCIONES[pistaActual % LISTA_CANCIONES.length];
-  $("cancionNombre").textContent = pista.nombre;
-  pista.tocar();
-  pistaActual = (pistaActual + 1) % LISTA_CANCIONES.length;
-  timerMusica = setTimeout(reproducirSiguientePista, pista.durMs);
+  if (pistaActual === 0) {
+    $("cancionNombre").textContent = "Noche de Paz · Celesta 🎶";
+    cajaMusicalNavidad();
+    pistaActual = 1;
+    timerMusica = setTimeout(reproducirSiguientePista, 34500);
+  } else {
+    pistaActual = 0;
+    const ch = $("audioChuntunqui");
+    if (tieneMp3Chuntunqui && ch) {
+      $("cancionNombre").textContent = CONFIG.cancion + " 🎶";
+      ch.currentTime = 0;
+      ch.volume = .55;
+      ch.muted = silencio;
+      ch.onended = () => { timerMusica = setTimeout(reproducirSiguientePista, 900); };
+      ch.play().catch(() => {
+        $("cancionNombre").textContent = "Chuntunqui Navideño 🪕🎄";
+        chuntunquiNavidad();
+        timerMusica = setTimeout(reproducirSiguientePista, 25200);
+      });
+    } else {
+      $("cancionNombre").textContent = "Chuntunqui Navideño 🪕🎄";
+      chuntunquiNavidad();
+      timerMusica = setTimeout(reproducirSiguientePista, 25200);
+    }
+  }
 }
 
 function musicaDeFondo() {
   const cancion = $("musica");
-  cancion.volume = .5;
+  const ch = $("audioChuntunqui");
+  cancion.volume = .55;
   cancion.play()
-    .then(() => { $("cancionNombre").textContent = CONFIG.cancion; })
+    .then(() => { $("cancionNombre").textContent = CONFIG.cancion + " 🎶"; })
     .catch(() => {
+      // Desbloquear chuntunquis.mp3 en celulares durante el toque inicial (si el archivo existe)
+      if (ch) {
+        ch.muted = true;
+        ch.play().then(() => {
+          ch.pause();
+          ch.currentTime = 0;
+          ch.muted = silencio;
+          tieneMp3Chuntunqui = true;
+        }).catch(() => {
+          tieneMp3Chuntunqui = false;
+        });
+      }
       pistaActual = 0;
       reproducirSiguientePista();
     })
@@ -1857,6 +1888,7 @@ $("mute").addEventListener("click", () => {
   silencio = !silencio;
   if (volumen) volumen.gain.value = silencio ? 0 : .68;
   $("musica").muted = silencio;
+  if ($("audioChuntunqui")) $("audioChuntunqui").muted = silencio;
   $("mute").textContent = silencio ? "🔇" : "🔊";
 });
 
