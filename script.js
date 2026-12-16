@@ -240,12 +240,15 @@ function crearMundoNavidad3D(temaInicial) {
   controles.autoRotateSpeed = 0.55;
 
   // Luces
-  escena.add(new THREE.AmbientLight(0xfff4dd, 0.72));
-  const luzEstrella = new THREE.PointLight(0xffdf80, 2.2, 14);
-  luzEstrella.position.set(0, 3.4, 0);
+  escena.add(new THREE.AmbientLight(0xdce6ff, 0.55));
+  const luzEstrella = new THREE.PointLight(0xffdf80, 2.4, 15);
+  luzEstrella.position.set(0, 3.4, 0.5);
   escena.add(luzEstrella);
-  const luzSolarLuna = new THREE.DirectionalLight(0xfff8e8, 1.35);
-  luzSolarLuna.position.set(-6, 6, 8);
+  const luzArbol = new THREE.PointLight(0xffefc2, 1.35, 14);
+  luzArbol.position.set(3, 1.5, 5);
+  escena.add(luzArbol);
+  const luzSolarLuna = new THREE.DirectionalLight(0xeef2ff, 0.85);
+  luzSolarLuna.position.set(-7, 4, 4);
   escena.add(luzSolarLuna);
 
   function texturaRadial(colores, tam = 128) {
@@ -294,54 +297,73 @@ function crearMundoNavidad3D(temaInicial) {
   const grupoArbol = new THREE.Group();
   escena.add(grupoArbol);
 
-  // 1) Follaje del árbol (cono de partículas; optimizado en celular)
-  const cantHojas = esCelular ? 2500 : 4200;
+  // 1) Follaje del árbol con ramas escalonadas tipo pino real
+  const cantHojas = esCelular ? 3400 : 5600;
   const posHojas = new Float32Array(cantHojas * 3);
   const colHojas = new Float32Array(cantHojas * 3);
-  const metaHojas = new Float32Array(cantHojas); // altura normalizada para recolor
+  const metaHojas = new Float32Array(cantHojas); // mezcla color interno/externo + altura
+  const esPuntaHoja = new Uint8Array(cantHojas);
 
+  const niveles = 7;
   for (let i = 0; i < cantHojas; i++) {
-    const u = Math.pow(Math.random(), 0.72); // más denso abajo
-    const y = -2.2 + (1 - u) * 5.2;
-    const radioMax = u * 2.45;
-    const r = radioMax * (0.45 + 0.55 * Math.sqrt(Math.random()));
+    const hNorm = Math.pow(Math.random(), 0.78); // 0 = cima, 1 = base
+    const nivelExacto = hNorm * niveles;
+    const fracNivel = nivelExacto - Math.floor(nivelExacto);
+    // Cada piso se abre hacia afuera y cae suavemente como rama de pino
+    const perfilPiso = 0.62 + 0.46 * Math.pow(fracNivel, 0.85);
     const ang = Math.random() * Math.PI * 2;
+    const ramasPorPiso = 7 + Math.floor(hNorm * 5);
+    const ondaRama = 0.84 + 0.16 * Math.cos(ang * ramasPorPiso + Math.floor(nivelExacto) * 1.3);
+
+    const radioBaseNivel = (0.14 + hNorm * 2.45) * perfilPiso * ondaRama;
+    const prof = Math.pow(Math.random(), 0.42); // más densidad en el borde exterior
+    const r = radioBaseNivel * (0.28 + 0.72 * prof);
+    // Caída sutil en las puntas de cada rama
+    const caida = prof * fracNivel * 0.22;
+    const y = 3.05 - hNorm * 5.25 - caida + (Math.random() - 0.5) * 0.12;
+
     posHojas[i * 3] = Math.cos(ang) * r;
     posHojas[i * 3 + 1] = y;
     posHojas[i * 3 + 2] = Math.sin(ang) * r;
-    metaHojas[i] = u;
+    metaHojas[i] = 1 - prof * 0.75; // exterior más luminoso, interior más profundo
+    esPuntaHoja[i] = prof > 0.88 && Math.random() < 0.28 ? 1 : 0; // puntitas escarchadas/brillantes
   }
   const geoHojas = new THREE.BufferGeometry();
   geoHojas.setAttribute("position", new THREE.BufferAttribute(posHojas, 3));
   geoHojas.setAttribute("color", new THREE.BufferAttribute(colHojas, 3));
   const matHojas = new THREE.PointsMaterial({
-    size: 0.14,
+    size: esCelular ? 0.145 : 0.135,
     map: texPunto,
     vertexColors: true,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.94,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   });
   const hojasMesh = new THREE.Points(geoHojas, matHojas);
   grupoArbol.add(hojasMesh);
 
-  // 2) Guirnalda espiral luminosa alrededor del árbol
-  const cantGuirnalda = esCelular ? 620 : 950;
+  // 2) Doble guirnalda espiral luminosa envolviendo el contorno del pino
+  const cantGuirnalda = esCelular ? 900 : 1400;
   const posGuir = new Float32Array(cantGuirnalda * 3);
   for (let i = 0; i < cantGuirnalda; i++) {
-    const p = i / cantGuirnalda;
-    const y = -2.05 + p * 4.95;
-    const radio = (1 - p) * 2.48 + 0.08;
-    const ang = p * Math.PI * 14;
-    posGuir[i * 3] = Math.cos(ang) * radio + (Math.random() - 0.5) * 0.08;
-    posGuir[i * 3 + 1] = y + (Math.random() - 0.5) * 0.06;
-    posGuir[i * 3 + 2] = Math.sin(ang) * radio + (Math.random() - 0.5) * 0.08;
+    const hebra = i % 2;
+    const p = (i / cantGuirnalda);
+    const hNorm = 1 - p;
+    const nivelExacto = hNorm * niveles;
+    const fracNivel = nivelExacto - Math.floor(nivelExacto);
+    const perfilPiso = 0.68 + 0.4 * Math.pow(fracNivel, 0.85);
+    const radio = (0.14 + hNorm * 2.48) * perfilPiso + 0.08;
+    const ang = p * Math.PI * 13 + hebra * Math.PI;
+    const y = 3.0 - hNorm * 5.18 + Math.sin(p * Math.PI * 26) * 0.05;
+    posGuir[i * 3] = Math.cos(ang) * radio + (Math.random() - 0.5) * 0.05;
+    posGuir[i * 3 + 1] = y + (Math.random() - 0.5) * 0.04;
+    posGuir[i * 3 + 2] = Math.sin(ang) * radio + (Math.random() - 0.5) * 0.05;
   }
   const geoGuir = new THREE.BufferGeometry();
   geoGuir.setAttribute("position", new THREE.BufferAttribute(posGuir, 3));
   const matGuir = new THREE.PointsMaterial({
-    size: 0.17,
+    size: 0.155,
     map: texPunto,
     color: new THREE.Color(pal.guirnalda),
     transparent: true,
@@ -352,13 +374,47 @@ function crearMundoNavidad3D(temaInicial) {
   const guirnaldaMesh = new THREE.Points(geoGuir, matGuir);
   grupoArbol.add(guirnaldaMesh);
 
-  // 3) Esferas brillantes decorando el árbol
+  // 3) Esferas 3D metálicas brillantes colgando en las ramas + lucecitas titilantes
+  const esferasMesh3D = [];
+  const geoEsfera = new THREE.SphereGeometry(0.115, 16, 16);
+  const cantEsferasMesh = esCelular ? 34 : 46;
+  for (let i = 0; i < cantEsferasMesh; i++) {
+    const hNorm = 0.12 + (i / cantEsferasMesh) * 0.82;
+    const nivelExacto = hNorm * niveles;
+    const fracNivel = nivelExacto - Math.floor(nivelExacto);
+    const perfilPiso = 0.66 + 0.42 * Math.pow(fracNivel, 0.85);
+    const radio = (0.14 + hNorm * 2.42) * perfilPiso + 0.04;
+    const ang = i * 2.39996; // ángulo áureo para distribución pareja
+    const y = 2.98 - hNorm * 5.15 - fracNivel * 0.12;
+
+    const col = new THREE.Color(pal.esferas[i % pal.esferas.length]);
+    const mat = new THREE.MeshStandardMaterial({
+      color: col,
+      emissive: col,
+      emissiveIntensity: 0.32,
+      roughness: 0.22,
+      metalness: 0.72
+    });
+    const bola = new THREE.Mesh(geoEsfera, mat);
+    const tam = 0.82 + (i % 3) * 0.2;
+    bola.scale.setScalar(tam);
+    bola.position.set(Math.cos(ang) * radio, y, Math.sin(ang) * radio);
+    bola.userData = { idx: i, fase: Math.random() * 6.28 };
+    grupoArbol.add(bola);
+    esferasMesh3D.push(bola);
+  }
+
+  // Lucecitas de hada cálidas titilando entre las ramas
   const esferas3D = [];
-  for (let i = 0; i < 65; i++) {
-    const p = 0.07 + Math.random() * 0.85;
-    const y = -2.1 + p * 4.85;
-    const radio = (1 - p) * 2.45 + 0.06;
+  const cantLuces = esCelular ? 55 : 85;
+  for (let i = 0; i < cantLuces; i++) {
+    const hNorm = 0.06 + Math.random() * 0.9;
+    const nivelExacto = hNorm * niveles;
+    const fracNivel = nivelExacto - Math.floor(nivelExacto);
+    const perfilPiso = 0.64 + 0.42 * Math.pow(fracNivel, 0.85);
+    const radio = (0.14 + hNorm * 2.46) * perfilPiso + 0.06;
     const ang = Math.random() * Math.PI * 2;
+    const y = 3.0 - hNorm * 5.2;
     const mat = new THREE.SpriteMaterial({
       map: texPunto,
       color: new THREE.Color(pal.esferas[i % pal.esferas.length]),
@@ -368,34 +424,56 @@ function crearMundoNavidad3D(temaInicial) {
     });
     const s = new THREE.Sprite(mat);
     s.position.set(Math.cos(ang) * radio, y, Math.sin(ang) * radio);
-    s.userData = { idx: i, fase: Math.random() * 6, baseTam: 0.22 + Math.random() * 0.14 };
+    s.userData = { idx: i, fase: Math.random() * 6, baseTam: 0.18 + Math.random() * 0.16 };
     grupoArbol.add(s);
     esferas3D.push(s);
   }
 
-  // 4) Tronco suave
+  // 4) Tronco y regalitos 3D al pie del árbol
   const tronco = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.22, 0.34, 0.75, 16),
-    new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.9 })
+    new THREE.CylinderGeometry(0.24, 0.36, 0.82, 16),
+    new THREE.MeshStandardMaterial({ color: 0x4d2d18, roughness: 0.9 })
   );
-  tronco.position.y = -2.55;
+  tronco.position.y = -2.56;
   grupoArbol.add(tronco);
 
-  // 5) Estrella brillante en la cima
+  const regalosBase = [
+    { x: 1.05, z: 0.85, w: 0.56, h: 0.44, d: 0.56, col: 0xd92b4b, cin: 0xf6c95b, rot: 0.35 },
+    { x: -1.15, z: 0.7, w: 0.62, h: 0.5, d: 0.5, col: 0x1e6f43, cin: 0xffd766, rot: -0.4 },
+    { x: 0.18, z: 1.32, w: 0.48, h: 0.38, d: 0.48, col: 0xf6c95b, cin: 0xd92b4b, rot: 0.18 },
+    { x: -0.45, z: -1.18, w: 0.58, h: 0.46, d: 0.54, col: 0x2a66a8, cin: 0xffffff, rot: 0.62 },
+    { x: 1.12, z: -0.78, w: 0.5, h: 0.42, d: 0.46, col: 0xa82a54, cin: 0xffe49c, rot: -0.25 }
+  ];
+  regalosBase.forEach(r => {
+    const box = new THREE.Group();
+    const caja = new THREE.Mesh(
+      new THREE.BoxGeometry(r.w, r.h, r.d),
+      new THREE.MeshStandardMaterial({ color: r.col, roughness: 0.45, metalness: 0.12 })
+    );
+    const matCinta = new THREE.MeshStandardMaterial({ color: r.cin, roughness: 0.3, metalness: 0.55, emissive: r.cin, emissiveIntensity: 0.14 });
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.02, r.h + 0.02, 0.08), matCinta);
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, r.h + 0.02, r.d + 0.02), matCinta);
+    box.add(caja, c1, c2);
+    box.position.set(r.x, -2.88 + r.h / 2, r.z);
+    box.rotation.y = r.rot;
+    grupoArbol.add(box);
+  });
+
+  // 5) Estrella brillante multicapa en la cima
   const estrellaTop = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: texturaEstrella("#fff2a8"),
+    map: texturaEstrella("#fff5be"),
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   }));
-  estrellaTop.position.set(0, 3.22, 0);
-  estrellaTop.scale.setScalar(1.3);
+  estrellaTop.position.set(0, 3.28, 0);
+  estrellaTop.scale.setScalar(1.38);
   grupoArbol.add(estrellaTop);
 
   const haloEstrella = new THREE.Sprite(new THREE.SpriteMaterial({
     map: texturaRadial([
-      [0, "rgba(255,250,210,.95)"],
-      [0.35, "rgba(255,215,100,.42)"],
+      [0, "rgba(255,250,215,.9)"],
+      [0.32, "rgba(255,215,105,.38)"],
       [1, "rgba(255,200,80,0)"]
     ]),
     transparent: true,
@@ -403,7 +481,7 @@ function crearMundoNavidad3D(temaInicial) {
     depthWrite: false
   }));
   haloEstrella.position.copy(estrellaTop.position);
-  haloEstrella.scale.setScalar(3.4);
+  haloEstrella.scale.setScalar(3.3);
   grupoArbol.add(haloEstrella);
 
   /* ---------- BASE NEVADA ESPIRAL (GALAXIA NAVIDEÑA) ---------- */
@@ -468,11 +546,11 @@ function crearMundoNavidad3D(temaInicial) {
     c.height = 256;
     const g = c.getContext("2d");
 
-    // Base mineral lunar con sutil degradado polar
+    // Base mineral lunar suave y tenue (plateado-perla sereno)
     const base = g.createLinearGradient(0, 0, 0, 256);
-    base.addColorStop(0, "#d8dae0");
-    base.addColorStop(0.5, "#f0efe8");
-    base.addColorStop(1, "#cfd2da");
+    base.addColorStop(0, "#a8aebc");
+    base.addColorStop(0.5, "#c4c8d1");
+    base.addColorStop(1, "#9ea4b2");
     g.fillStyle = base;
     g.fillRect(0, 0, 512, 256);
 
@@ -483,17 +561,17 @@ function crearMundoNavidad3D(temaInicial) {
       return seed / 4294967296;
     };
 
-    // Mares lunares (regiones oscuras realistas)
+    // Mares lunares bien definidos y realistas
     const mares = [
-      [155, 96, 68, 42, .30], [225, 110, 54, 38, .28], [280, 92, 58, 34, .26],
-      [335, 122, 46, 36, .30], [190, 148, 52, 28, .22], [118, 132, 44, 32, .24],
-      [388, 108, 28, 22, .26], [260, 152, 40, 26, .20], [312, 78, 36, 22, .18]
+      [155, 96, 68, 42, .48], [225, 110, 54, 38, .44], [280, 92, 58, 34, .42],
+      [335, 122, 46, 36, .46], [190, 148, 52, 28, .36], [118, 132, 44, 32, .38],
+      [388, 108, 28, 22, .40], [260, 152, 40, 26, .34], [312, 78, 36, 22, .30]
     ];
     mares.forEach(([x, y, rx, ry, op]) => {
       const grad = g.createRadialGradient(x, y, rx * .1, x, y, Math.max(rx, ry));
-      grad.addColorStop(0, `rgba(82, 88, 102, ${op})`);
-      grad.addColorStop(0.6, `rgba(105, 110, 124, ${op * .6})`);
-      grad.addColorStop(1, "rgba(120, 124, 136, 0)");
+      grad.addColorStop(0, `rgba(48, 54, 68, ${op})`);
+      grad.addColorStop(0.6, `rgba(68, 74, 90, ${op * .62})`);
+      grad.addColorStop(1, "rgba(85, 92, 108, 0)");
       g.save();
       g.translate(x, y);
       g.scale(1, ry / rx);
@@ -508,37 +586,34 @@ function crearMundoNavidad3D(temaInicial) {
     for (let i = 0; i < 1600; i++) {
       const x = rnd() * 512, y = rnd() * 256, r = 0.6 + rnd() * 2.2;
       g.fillStyle = rnd() > 0.5
-        ? `rgba(255,255,250,${0.04 + rnd() * 0.08})`
-        : `rgba(75,80,94,${0.04 + rnd() * 0.09})`;
+        ? `rgba(225,228,235,${0.05 + rnd() * 0.08})`
+        : `rgba(48,54,68,${0.05 + rnd() * 0.1})`;
       g.beginPath();
       g.arc(x, y, r, 0, Math.PI * 2);
       g.fill();
     }
 
-    // Cráteres con sombra interna y borde iluminado
-    for (let i = 0; i < 115; i++) {
+    // Cráteres con sombra interna y borde iluminado sutil
+    for (let i = 0; i < 120; i++) {
       const x = 14 + rnd() * 484;
       const y = 18 + rnd() * 220;
-      const r = 1.8 + Math.pow(rnd(), 2.4) * 14;
-      // Sombra interior
-      g.fillStyle = `rgba(72, 76, 88, ${0.14 + rnd() * 0.16})`;
+      const r = 1.8 + Math.pow(rnd(), 2.3) * 14;
+      g.fillStyle = `rgba(46, 52, 66, ${0.22 + rnd() * 0.2})`;
       g.beginPath();
-      g.arc(x + r * .12, y + r * .12, r, 0, Math.PI * 2);
+      g.arc(x + r * .14, y + r * .14, r, 0, Math.PI * 2);
       g.fill();
-      // Centro del cráter
-      g.fillStyle = `rgba(185, 186, 182, ${0.22 + rnd() * 0.14})`;
+      g.fillStyle = `rgba(150, 154, 164, ${0.24 + rnd() * 0.14})`;
       g.beginPath();
-      g.arc(x, y, r * .82, 0, Math.PI * 2);
+      g.arc(x, y, r * .8, 0, Math.PI * 2);
       g.fill();
-      // Borde iluminado
-      g.strokeStyle = `rgba(255, 255, 245, ${0.22 + rnd() * 0.2})`;
+      g.strokeStyle = `rgba(225, 228, 236, ${0.22 + rnd() * 0.2})`;
       g.lineWidth = Math.max(0.7, r * .12);
       g.beginPath();
       g.arc(x, y, r * .94, Math.PI * .95, Math.PI * 1.75);
       g.stroke();
     }
 
-    // Cráter brillante tipo Tycho con rayos sutiles
+    // Cráter tipo Tycho con rayos suaves
     const tx = 235, ty = 192;
     g.save();
     g.translate(tx, ty);
@@ -546,18 +621,18 @@ function crearMundoNavidad3D(temaInicial) {
       const a = (i / 14) * Math.PI * 2 + rnd() * .2;
       const len = 18 + rnd() * 34;
       const rg = g.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len);
-      rg.addColorStop(0, "rgba(255,255,248,.34)");
-      rg.addColorStop(1, "rgba(255,255,248,0)");
+      rg.addColorStop(0, "rgba(220,224,232,.28)");
+      rg.addColorStop(1, "rgba(220,224,232,0)");
       g.strokeStyle = rg;
-      g.lineWidth = 1.4;
+      g.lineWidth = 1.3;
       g.beginPath();
       g.moveTo(0, 0);
       g.lineTo(Math.cos(a) * len, Math.sin(a) * len);
       g.stroke();
     }
-    g.fillStyle = "rgba(255,255,246,.55)";
+    g.fillStyle = "rgba(225,228,235,.42)";
     g.beginPath();
-    g.arc(0, 0, 5.5, 0, Math.PI * 2);
+    g.arc(0, 0, 5.2, 0, Math.PI * 2);
     g.fill();
     g.restore();
 
@@ -571,37 +646,38 @@ function crearMundoNavidad3D(temaInicial) {
   grupoLuna.position.set(esCelular ? 2.45 : 3.55, esCelular ? 4.35 : 3.9, -4.6);
 
   const lunaEsfera = new THREE.Mesh(
-    new THREE.SphereGeometry(esCelular ? 0.92 : 1.12, 48, 48),
+    new THREE.SphereGeometry(esCelular ? 0.96 : 1.16, 48, 48),
     new THREE.MeshStandardMaterial({
       map: texLuna,
       bumpMap: texLuna,
-      bumpScale: 0.032,
+      bumpScale: 0.042,
       emissiveMap: texLuna,
-      emissive: new THREE.Color(0xfff6e0),
-      emissiveIntensity: 0.48,
-      roughness: 0.92,
-      metalness: 0.02
+      emissive: new THREE.Color(0xbcc6db),
+      emissiveIntensity: 0.16,
+      roughness: 0.96,
+      metalness: 0.0
     })
   );
   lunaEsfera.rotation.y = -0.6;
   grupoLuna.add(lunaEsfera);
 
-  // Halo atmosférico multicapa alrededor de la luna
+  // Halo atmosférico muy suave y tenue (no tapa los cráteres)
   const haloLuna = new THREE.Sprite(new THREE.SpriteMaterial({
     map: texturaRadial([
-      [0, "rgba(255,252,235,.55)"],
-      [0.32, "rgba(218,232,255,.32)"],
-      [0.62, "rgba(160,195,255,.11)"],
-      [1, "rgba(120,160,255,0)"]
+      [0, "rgba(185,205,235,.22)"],
+      [0.45, "rgba(145,175,220,.12)"],
+      [0.75, "rgba(110,145,200,.04)"],
+      [1, "rgba(90,120,180,0)"]
     ], 256),
     transparent: true,
+    opacity: 0.42,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   }));
-  haloLuna.scale.setScalar(esCelular ? 4.6 : 5.6);
+  haloLuna.scale.setScalar(esCelular ? 3.1 : 3.7);
   grupoLuna.add(haloLuna);
 
-  const luzLuna = new THREE.PointLight(0xd9e8ff, 0.9, 16);
+  const luzLuna = new THREE.PointLight(0xaec4eb, 0.45, 14);
   grupoLuna.add(luzLuna);
   escena.add(grupoLuna);
 
@@ -637,55 +713,62 @@ function crearMundoNavidad3D(temaInicial) {
   /* ---------- EL GRINCH Y SU PERRITO MAX VOLANDO POR EL CIELO ---------- */
   function crearTexturaGrinchYMax() {
     const c = document.createElement("canvas");
-    c.width = 640;
-    c.height = 240;
+    c.width = 960;
+    c.height = 360;
     const g = c.getContext("2d");
+    g.scale(1.5, 1.5);
     g.lineJoin = "round";
     g.lineCap = "round";
 
-    // Suave resplandor nocturno detrás del trineo para que resalte en el cielo
-    const aura = g.createRadialGradient(290, 128, 20, 290, 128, 220);
-    aura.addColorStop(0, "rgba(170, 255, 130, 0.14)");
-    aura.addColorStop(0.6, "rgba(255, 235, 170, 0.07)");
+    // Suave resplandor nocturno detrás del trineo y de Max para que resalten clarísimo
+    const aura = g.createRadialGradient(240, 124, 24, 240, 124, 200);
+    aura.addColorStop(0, "rgba(145, 255, 105, 0.24)");
+    aura.addColorStop(0.55, "rgba(255, 232, 160, 0.1)");
     aura.addColorStop(1, "rgba(0, 0, 0, 0)");
     g.fillStyle = aura;
     g.fillRect(0, 0, 640, 240);
 
+    const auraMax = g.createRadialGradient(490, 114, 15, 490, 114, 115);
+    auraMax.addColorStop(0, "rgba(255, 230, 180, 0.22)");
+    auraMax.addColorStop(1, "rgba(0, 0, 0, 0)");
+    g.fillStyle = auraMax;
+    g.fillRect(360, 0, 280, 240);
+
     // 1) Patines dorados del trineo del Grinch
-    g.strokeStyle = "#f2c652";
-    g.lineWidth = 6;
+    g.strokeStyle = "#ffd666";
+    g.lineWidth = 7;
     g.beginPath();
-    g.moveTo(64, 194);
-    g.quadraticCurveTo(180, 206, 286, 184);
-    g.quadraticCurveTo(312, 176, 304, 154);
+    g.moveTo(58, 198);
+    g.quadraticCurveTo(178, 210, 290, 186);
+    g.quadraticCurveTo(318, 178, 308, 152);
     g.stroke();
-    g.lineWidth = 4.5;
+    g.lineWidth = 5;
     g.beginPath();
-    g.moveTo(118, 195); g.lineTo(126, 168);
-    g.moveTo(234, 190); g.lineTo(226, 164);
+    g.moveTo(116, 199); g.lineTo(126, 170);
+    g.moveTo(234, 193); g.lineTo(226, 165);
     g.stroke();
 
     // 2) Bolsa enorme y montaña de regalos atrás del trineo
-    // Mini arbolito sobresaliendo
-    g.fillStyle = "#1f7a43";
+    g.fillStyle = "#229653";
+    g.strokeStyle = "#0c3b1e";
+    g.lineWidth = 2.5;
     g.beginPath();
-    g.moveTo(64, 96); g.lineTo(106, 54); g.lineTo(116, 118);
+    g.moveTo(56, 98); g.lineTo(106, 46); g.lineTo(118, 120);
     g.closePath();
     g.fill();
-    // Saco verde oscuro / marrón lleno de regalos
-    g.fillStyle = "#7a3e20";
+    g.stroke();
+    g.fillStyle = "#8a4826";
     g.strokeStyle = "#2b160b";
-    g.lineWidth = 3;
+    g.lineWidth = 3.2;
     g.beginPath();
-    g.ellipse(134, 108, 48, 42, -0.18, 0, Math.PI * 2);
+    g.ellipse(134, 108, 50, 44, -0.18, 0, Math.PI * 2);
     g.fill();
     g.stroke();
-    // Regalos de colores asomándose
     const regalos = [
-      [88, 92, 26, 26, "#e63946", "#ffd166", -0.25],
-      [118, 66, 28, 24, "#38bdf8", "#ffffff", 0.15],
-      [152, 74, 24, 24, "#f6c95b", "#d92b4b", 0.22],
-      [96, 114, 24, 22, "#a855f7", "#fde047", -0.1]
+      [84, 92, 28, 28, "#ff3b5c", "#ffd166", -0.25],
+      [118, 64, 30, 26, "#38bdf8", "#ffffff", 0.15],
+      [154, 72, 26, 26, "#f6c95b", "#d92b4b", 0.22],
+      [96, 116, 26, 24, "#a855f7", "#fde047", -0.1]
     ];
     regalos.forEach(([x, y, w, h, col, cin, rot]) => {
       g.save();
@@ -694,190 +777,177 @@ function crearMundoNavidad3D(temaInicial) {
       g.fillStyle = col;
       g.fillRect(-w / 2, -h / 2, w, h);
       g.fillStyle = cin;
-      g.fillRect(-3, -h / 2, 6, h);
-      g.fillRect(-w / 2, -3, w, 6);
+      g.fillRect(-3.5, -h / 2, 7, h);
+      g.fillRect(-w / 2, -3.5, w, 7);
       g.restore();
     });
 
-    // 3) Cuerpo del trineo (rojo oscuro navideño con borde dorado)
-    g.fillStyle = "#b81d38";
-    g.strokeStyle = "#f2c652";
-    g.lineWidth = 4;
+    // 3) Cuerpo del trineo (rojo navideño luminoso con borde dorado)
+    g.fillStyle = "#c91f3d";
+    g.strokeStyle = "#ffd666";
+    g.lineWidth = 4.5;
     g.beginPath();
-    g.moveTo(80, 128);
-    g.quadraticCurveTo(138, 146, 206, 142);
-    g.lineTo(278, 122);
-    g.quadraticCurveTo(294, 152, 258, 174);
-    g.lineTo(106, 176);
-    g.quadraticCurveTo(78, 166, 80, 128);
+    g.moveTo(76, 128);
+    g.quadraticCurveTo(138, 148, 208, 142);
+    g.lineTo(282, 120);
+    g.quadraticCurveTo(298, 154, 260, 178);
+    g.lineTo(104, 178);
+    g.quadraticCurveTo(74, 168, 76, 128);
     g.closePath();
     g.fill();
     g.stroke();
 
-    // 4) EL GRINCH (inclinado hacia adelante con sonrisa traviesa)
-    // Torso con abrigo rojo de Santa y cuello blanco
-    g.fillStyle = "#d92638";
+    // 4) EL GRINCH (más grande y expresivo)
+    g.fillStyle = "#e6283e";
     g.beginPath();
-    g.ellipse(222, 122, 22, 28, 0.22, 0, Math.PI * 2);
+    g.ellipse(222, 120, 25, 31, 0.2, 0, Math.PI * 2);
     g.fill();
-    // Borde peludo blanco del cuello
-    g.fillStyle = "#f7f7f7";
+    g.fillStyle = "#ffffff";
     g.beginPath();
-    g.ellipse(230, 102, 18, 7, 0.2, 0, Math.PI * 2);
+    g.ellipse(230, 98, 21, 8, 0.2, 0, Math.PI * 2);
     g.fill();
-    // Brazo extendido sosteniendo las riendas
-    g.strokeStyle = "#d92638";
-    g.lineWidth = 11;
+    g.strokeStyle = "#e6283e";
+    g.lineWidth = 12;
     g.beginPath();
     g.moveTo(234, 114);
-    g.lineTo(272, 118);
+    g.lineTo(276, 116);
     g.stroke();
-    // Puño blanco y mano peluda verde
     g.fillStyle = "#ffffff";
-    g.beginPath(); g.arc(268, 118, 6.5, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#6fd43f";
-    g.beginPath(); g.arc(277, 118, 7.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(272, 116, 7.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#7be843";
+    g.beginPath(); g.arc(282, 116, 8.5, 0, Math.PI * 2); g.fill();
 
-    // Cabeza peluda verde del Grinch (forma pera clásica)
-    g.fillStyle = "#6fd43f";
-    g.strokeStyle = "#2d6a1a";
-    g.lineWidth = 2.5;
+    // Cabeza verde brillante del Grinch (grande y súper reconocible)
+    g.fillStyle = "#7be843";
+    g.strokeStyle = "#225712";
+    g.lineWidth = 3;
     g.beginPath();
-    g.moveTo(218, 86);
-    g.quadraticCurveTo(214, 62, 232, 60);
-    g.quadraticCurveTo(250, 62, 252, 82);
-    g.quadraticCurveTo(260, 96, 240, 102);
-    g.quadraticCurveTo(216, 104, 218, 86);
+    g.moveTo(212, 82);
+    g.quadraticCurveTo(208, 52, 232, 50);
+    g.quadraticCurveTo(256, 52, 258, 78);
+    g.quadraticCurveTo(268, 96, 242, 102);
+    g.quadraticCurveTo(210, 104, 212, 82);
     g.closePath();
     g.fill();
     g.stroke();
 
     // Pelitos en las mejillas
-    g.strokeStyle = "#6fd43f";
+    g.strokeStyle = "#7be843";
+    g.lineWidth = 3.5;
+    g.beginPath();
+    g.moveTo(212, 88); g.lineTo(202, 92);
+    g.moveTo(214, 94); g.lineTo(205, 100);
+    g.stroke();
+
+    // Ojos amarillos traviesos y cejas picaras
+    g.fillStyle = "#fff04d";
+    g.beginPath(); g.ellipse(236, 72, 5.2, 4, -0.2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(250, 72, 4.8, 3.8, 0.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#14240a";
+    g.beginPath(); g.arc(238, 72, 2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(251, 72, 1.8, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#1c4d0e";
+    g.lineWidth = 3.2;
+    g.beginPath();
+    g.moveTo(228, 65); g.lineTo(242, 69);
+    g.moveTo(258, 65); g.lineTo(246, 69);
+    g.stroke();
+
+    // Sonrisa gigante del Grinch
+    g.strokeStyle = "#173d0b";
     g.lineWidth = 3;
     g.beginPath();
-    g.moveTo(217, 91); g.lineTo(209, 94);
-    g.moveTo(219, 96); g.lineTo(212, 101);
+    g.moveTo(226, 85);
+    g.quadraticCurveTo(245, 98, 258, 83);
     g.stroke();
 
-    // Ojos amarillos traviesos y cejas inclinadas
-    g.fillStyle = "#ffe64d";
-    g.beginPath(); g.ellipse(236, 77, 4.2, 3.2, -0.2, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(247, 77, 3.8, 3.0, 0.2, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#16240c";
-    g.beginPath(); g.arc(238, 77, 1.5, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(248, 77, 1.4, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#255714";
-    g.lineWidth = 2.6;
+    // Gorro de Santa del Grinch
+    g.fillStyle = "#e6283e";
     g.beginPath();
-    g.moveTo(230, 71); g.lineTo(241, 74);
-    g.moveTo(253, 71); g.lineTo(244, 74);
-    g.stroke();
-
-    // Sonrisa gigante y pícara del Grinch
-    g.strokeStyle = "#1c470e";
-    g.lineWidth = 2.4;
-    g.beginPath();
-    g.moveTo(228, 88);
-    g.quadraticCurveTo(243, 98, 253, 86);
-    g.stroke();
-
-    // Gorro de Santa del Grinch flotando hacia atrás
-    g.fillStyle = "#d92638";
-    g.beginPath();
-    g.moveTo(215, 67);
-    g.quadraticCurveTo(205, 42, 182, 54);
-    g.quadraticCurveTo(212, 54, 249, 64);
+    g.moveTo(210, 60);
+    g.quadraticCurveTo(198, 30, 170, 46);
+    g.quadraticCurveTo(206, 45, 254, 56);
     g.closePath();
     g.fill();
     g.fillStyle = "#ffffff";
-    g.beginPath(); g.ellipse(232, 65, 19, 5.5, -0.08, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(179, 55, 6.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(232, 58, 23, 6.5, -0.08, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(167, 47, 8, 0, Math.PI * 2); g.fill();
 
-    // 5) Riendas doradas conectando al Grinch con Max
-    g.strokeStyle = "rgba(246, 201, 91, 0.9)";
-    g.lineWidth = 2.6;
+    // 5) Riendas doradas hacia Max
+    g.strokeStyle = "rgba(255, 224, 115, 0.95)";
+    g.lineWidth = 3.2;
     g.beginPath();
-    g.moveTo(282, 118);
-    g.quadraticCurveTo(368, 146, 470, 120);
+    g.moveTo(288, 116);
+    g.quadraticCurveTo(372, 146, 466, 118);
     g.stroke();
     g.beginPath();
-    g.moveTo(286, 134);
-    g.quadraticCurveTo(372, 162, 466, 128);
+    g.moveTo(292, 134);
+    g.quadraticCurveTo(376, 164, 462, 128);
     g.stroke();
 
-    // 6) MAX (su perrito peludo marrón con UN SOLO CUERNITO de reno atado)
+    // 6) MAX (más grande, adorable y súper claro con su cuernito de reno)
     g.save();
-    g.translate(486, 118);
-    // Colita feliz moviéndose
-    g.strokeStyle = "#a86b3a";
-    g.lineWidth = 6;
+    g.translate(490, 116);
+    g.scale(1.18, 1.18);
+    g.strokeStyle = "#c27d46";
+    g.lineWidth = 6.5;
     g.beginPath();
     g.moveTo(-26, 2);
-    g.quadraticCurveTo(-40, -12, -32, -22);
+    g.quadraticCurveTo(-42, -14, -33, -24);
     g.stroke();
-    // Patitas corriendo en el aire
-    g.strokeStyle = "#8c5327";
-    g.lineWidth = 6.5;
+    g.strokeStyle = "#9c5e2d";
+    g.lineWidth = 7;
     g.beginPath();
     g.moveTo(-18, 10); g.lineTo(-36, 26);
     g.moveTo(-10, 12); g.lineTo(-22, 30);
     g.moveTo(16, 10);  g.lineTo(36, 22);
     g.moveTo(10, 12);  g.lineTo(26, 28);
     g.stroke();
-    // Cuerpo de Max
-    g.fillStyle = "#b5743f";
-    g.strokeStyle = "#5c3415";
-    g.lineWidth = 2.2;
+    g.fillStyle = "#c9834b";
+    g.strokeStyle = "#542e12";
+    g.lineWidth = 2.5;
     g.beginPath();
-    g.ellipse(0, 4, 28, 14, -0.08, 0, Math.PI * 2);
+    g.ellipse(0, 4, 29, 15, -0.08, 0, Math.PI * 2);
     g.fill();
     g.stroke();
-    // Collar rojo
-    g.strokeStyle = "#e63946";
-    g.lineWidth = 5;
+    g.strokeStyle = "#ff334b";
+    g.lineWidth = 5.5;
     g.beginPath();
-    g.moveTo(18, -6); g.lineTo(24, 10);
+    g.moveTo(18, -6); g.lineTo(24, 11);
     g.stroke();
-    // Cabeza de Max
-    g.fillStyle = "#c27f48";
+    g.fillStyle = "#d48d53";
     g.beginPath();
-    g.ellipse(32, -8, 16, 13, 0.1, 0, Math.PI * 2);
+    g.ellipse(33, -8, 17, 14, 0.1, 0, Math.PI * 2);
     g.fill();
     g.stroke();
-    // Hocico y naricita oscura
-    g.fillStyle = "#d99d66";
+    g.fillStyle = "#e3a872";
     g.beginPath();
-    g.ellipse(46, -5, 9, 6.5, 0.05, 0, Math.PI * 2);
+    g.ellipse(47, -5, 10, 7, 0.05, 0, Math.PI * 2);
     g.fill();
     g.fillStyle = "#2b160b";
-    g.beginPath(); g.arc(54, -7, 3.6, 0, Math.PI * 2); g.fill();
-    // Lengüita rosada feliz
+    g.beginPath(); g.arc(56, -7, 4, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#ff7597";
-    g.beginPath(); g.ellipse(47, 2, 3.2, 5, 0.2, 0, Math.PI * 2); g.fill();
-    // Ojito tierno
+    g.beginPath(); g.ellipse(48, 3, 3.6, 5.5, 0.2, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#1a1109";
-    g.beginPath(); g.arc(36, -11, 2.8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(37, -11, 3.2, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#ffffff";
-    g.beginPath(); g.arc(37, -12, 1, 0, Math.PI * 2); g.fill();
-    // Oreja larga caída volando hacia atrás
-    g.fillStyle = "#8a5024";
+    g.beginPath(); g.arc(38, -12, 1.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#965828";
     g.beginPath();
-    g.ellipse(16, -8, 13, 6.5, -0.35, 0, Math.PI * 2);
+    g.ellipse(16, -8, 14, 7, -0.35, 0, Math.PI * 2);
     g.fill();
-    // Cinta roja atando el famoso cuernito único de Max
-    g.strokeStyle = "#e63946";
-    g.lineWidth = 3.5;
+    // Cinta roja y cuernito de reno gigante
+    g.strokeStyle = "#ff334b";
+    g.lineWidth = 4;
     g.beginPath();
-    g.moveTo(27, -20); g.lineTo(31, 4);
+    g.moveTo(27, -21); g.lineTo(31, 4);
     g.stroke();
-    // El icónico CUERNITO DE RENO de madera en la cabeza de Max
-    g.strokeStyle = "#70421f";
-    g.lineWidth = 4.5;
+    g.strokeStyle = "#824e25";
+    g.lineWidth = 5.5;
     g.beginPath();
-    g.moveTo(29, -20); g.lineTo(32, -46);
-    g.moveTo(31, -34); g.lineTo(21, -43);
-    g.moveTo(31, -38); g.lineTo(42, -48);
+    g.moveTo(29, -20); g.lineTo(33, -50);
+    g.moveTo(31, -36); g.lineTo(19, -46);
+    g.moveTo(32, -40); g.lineTo(45, -52);
     g.stroke();
     g.restore();
 
@@ -892,13 +962,13 @@ function crearMundoNavidad3D(temaInicial) {
     opacity: 0,
     depthWrite: false
   }));
-  grinchSprite.scale.set(esCelular ? 3.5 : 4.2, esCelular ? 1.32 : 1.58, 1);
-  grinchSprite.position.set(-14, 3.2, -3.4);
+  grinchSprite.scale.set(esCelular ? 7.4 : 8.4, esCelular ? 2.78 : 3.15, 1);
+  grinchSprite.position.set(-14, 3.0, -2.4);
   escena.add(grinchSprite);
 
   // Estela mágica verde-dorada detrás del trineo del Grinch
   const estelaGrinch = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 14; i++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: texPunto,
       color: i % 2 ? 0x8ef25c : 0xffe27a,
@@ -907,8 +977,8 @@ function crearMundoNavidad3D(temaInicial) {
       blending: THREE.AdditiveBlending,
       depthWrite: false
     }));
-    sp.scale.setScalar(0.16 + (i % 3) * 0.08);
-    sp.userData = { retraso: 0.015 + i * 0.012, dy: (Math.random() - 0.5) * 0.55 };
+    sp.scale.setScalar(0.24 + (i % 3) * 0.11);
+    sp.userData = { retraso: 0.015 + i * 0.011, dy: (Math.random() - 0.5) * 0.7 };
     escena.add(sp);
     estelaGrinch.push(sp);
   }
@@ -1033,18 +1103,24 @@ function crearMundoNavidad3D(temaInicial) {
     render.setClearColor(pal.fondo);
     escena.fog.color.setHex(pal.fondo);
 
-    // Recolorear hojas
+    // Recolorear hojas (con puntitas escarchadas/brillantes)
     const hA = new THREE.Color(pal.hojasA);
     const hB = new THREE.Color(pal.hojasB);
+    const hPunta = new THREE.Color(pal.guirnalda);
     const attrH = geoHojas.attributes.color;
     for (let i = 0; i < cantHojas; i++) {
-      const c = hA.clone().lerp(hB, metaHojas[i]);
+      const c = esPuntaHoja[i] ? hA.clone().lerp(hPunta, 0.55) : hA.clone().lerp(hB, metaHojas[i]);
       attrH.setXYZ(i, c.r, c.g, c.b);
     }
     attrH.needsUpdate = true;
 
-    // Recolorear guirnalda y esferas
+    // Recolorear guirnalda, esferas 3D metálicas y lucecitas
     matGuir.color.set(pal.guirnalda);
+    esferasMesh3D.forEach((m, i) => {
+      const col = pal.esferas[i % pal.esferas.length];
+      m.material.color.set(col);
+      m.material.emissive.set(col);
+    });
     esferas3D.forEach((s, i) => {
       s.material.color.set(pal.esferas[i % pal.esferas.length]);
     });
@@ -1102,30 +1178,32 @@ function crearMundoNavidad3D(temaInicial) {
     baseGalaxia.rotation.y = t * 0.05;
     estrellasFondo.rotation.y = t * 0.004;
 
-    // Luna realista girando suavemente con su halo atmosférico
-    lunaEsfera.rotation.y = -0.6 + t * 0.025;
-    grupoLuna.position.y = (esCelular ? 4.35 : 3.9) + Math.sin(t * 0.55) * 0.07;
-    haloLuna.material.opacity = 0.72 + Math.sin(t * 1.1) * 0.14;
+    // Luna realista tenue girando suavemente
+    lunaEsfera.rotation.y = -0.6 + t * 0.022;
+    grupoLuna.position.y = (esCelular ? 4.35 : 3.9) + Math.sin(t * 0.55) * 0.06;
+    haloLuna.material.opacity = 0.34 + Math.sin(t * 1.0) * 0.06;
 
-    // Vuelo del Grinch con Max cruzando por detrás del árbol cada 22 segundos
-    if (abierto && desde > 4.5) {
-      const cicloG = (desde - 4.5) % 22;
-      const durVuelo = 8.5;
+    // Vuelo del Grinch con Max bien visible cruzando el cielo
+    if (abierto && desde > 2.8) {
+      const cicloG = (desde - 2.8) % 21;
+      const durVuelo = 10.5;
       if (cicloG < durVuelo) {
         const p = cicloG / durVuelo;
         const gx = -12.5 + p * 25;
-        const gy = 2.1 + Math.sin(p * Math.PI) * 2.1 + Math.sin(t * 4.5) * 0.12;
-        const gz = -3.4 - Math.sin(p * Math.PI) * 0.6;
+        const gy = 2.0 + Math.sin(p * Math.PI) * 1.9 + Math.sin(t * 4.2) * 0.14;
+        const gz = -2.2 - Math.sin(p * Math.PI) * 0.5;
+        const fade = Math.min(p / 0.1, (1 - p) / 0.1, 1);
         grinchSprite.position.set(gx, gy, gz);
-        grinchSprite.material.opacity = Math.sin(p * Math.PI) * 0.96;
-        grinchSprite.material.rotation = Math.cos(p * Math.PI) * 0.14;
+        grinchSprite.material.opacity = fade;
+        grinchSprite.material.rotation = Math.cos(p * Math.PI) * 0.12;
 
         estelaGrinch.forEach((sp, idx) => {
           const pp = Math.max(0, p - sp.userData.retraso);
-          const sx = -12.5 + pp * 25 - 0.9;
-          const sy = 2.1 + Math.sin(pp * Math.PI) * 2.1 + sp.userData.dy;
+          const sx = -12.5 + pp * 25 - 1.6;
+          const sy = 2.0 + Math.sin(pp * Math.PI) * 1.9 + sp.userData.dy;
+          const fadeSp = Math.min(pp / 0.1, (1 - pp) / 0.1, 1);
           sp.position.set(sx, sy, gz - 0.1);
-          sp.material.opacity = Math.sin(pp * Math.PI) * (0.35 + 0.45 * Math.abs(Math.sin(t * 5 + idx)));
+          sp.material.opacity = fadeSp * (0.4 + 0.45 * Math.abs(Math.sin(t * 5 + idx)));
         });
       } else {
         grinchSprite.material.opacity = 0;
