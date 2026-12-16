@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#060913">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="🎄 Invitación de Nochebuena · 24 de Diciembre">
+  <meta property="og:description" content="Tienes un regalo esperándote ✨ Tócalo para abrir tu invitación especial de Nochebuena.">
+  <meta name="description" content="Invitación interactiva de Nochebuena para celebrar juntos este 24 de diciembre.">
+  <title>Invitación de Nochebuena · 24 de Diciembre 🎄</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@700&family=Poppins:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-tema="nocturno">
+
+  <!-- Capa 2D de nieve mágica, confeti dorado y fuegos artificiales -->
+  <canvas id="fuegos"></canvas>
+
+  <!-- Controles superiores (siempre accesibles sobre todas las capas) -->
+  <div id="sonando" aria-live="polite">
+    <span class="disco">❄️</span>
+    <span id="cancionNombre"></span>
+  </div>
+
+  <div class="controles-top">
+    <button id="btnTemaToggle" class="icon-btn oculto" aria-label="Cambiar colores y enlaces" title="Opciones de color y enlaces">🎨</button>
+    <button id="mute" class="icon-btn oculto" aria-label="Silenciar o activar sonido" title="Sonido">🔊</button>
+  </div>
+
+  <!-- Panel discreto de vista previa (se oculta poniendo modoEditor: false en CONFIG) -->
+  <aside id="panelEditor" class="panel-editor oculto" aria-label="Opciones de personalización">
+    <div class="editor-cabecera">
+      <strong>Vista previa</strong>
+      <button id="cerrarEditor" class="editor-cerrar" aria-label="Cerrar panel">✕</button>
+    </div>
+    <p class="editor-label">Paleta de colores:</p>
+    <div class="tema-opciones" id="temaOpciones">
+      <button type="button" class="tema-chip" data-set-tema="nocturno">
+        <span class="swatch swatch-nocturno"></span>Noche elegante
+      </button>
+      <button type="button" class="tema-chip" data-set-tema="clasico">
+        <span class="swatch swatch-clasico"></span>Clásico cálido
+      </button>
+      <button type="button" class="tema-chip" data-set-tema="invierno">
+        <span class="swatch swatch-invierno"></span>Invierno mágico
+      </button>
+    </div>
+    <p class="editor-label">Crear enlace para un invitado:</p>
+    <div class="editor-link-row">
+      <input id="inputInvitado" type="text" placeholder="Ej: Carlos o Familia Pérez" autocomplete="off">
+      <button type="button" id="btnCopiarLink" class="btn-mini">Copiar</button>
+    </div>
+    <small id="feedbackLink" class="editor-feedback">Tip: cambia <code>modoEditor: false</code> en script.js antes de compartir.</small>
+  </aside>
+
+  <!-- 1. LA CAJA DE REGALO NAVIDEÑA -->
+  <section class="capa activa" id="capaRegalo">
+    <div class="regalo" id="regalo" role="button" tabindex="0" aria-label="Abrir regalo de invitación navideña">
+      <div class="caja">
+        <div class="cinta-v"></div>
+        <div class="cinta-h"></div>
+      </div>
+      <div class="tapa">
+        <div class="cinta-v"></div>
+      </div>
+      <div class="mono-regalo">
+        <svg viewBox="0 0 120 84" aria-hidden="true">
+          <path d="M60 40 C 40 6, 4 6, 8 30 C 12 54, 42 54, 60 40Z" class="mono-lazo"/>
+          <path d="M60 40 C 80 6, 116 6, 112 30 C 108 54, 78 54, 60 40Z" class="mono-lazo"/>
+          <path d="M55 44 L 38 80 L 49 75 L 55 83 L 60 46Z" class="mono-cola"/>
+          <path d="M65 44 L 82 80 L 71 75 L 65 83 L 60 46Z" class="mono-cola"/>
+          <ellipse cx="60" cy="40" rx="10" ry="11" class="mono-nudo"/>
+        </svg>
+      </div>
+    </div>
+    <p class="para" id="para"></p>
+    <p class="sub-regalo" id="subRegalo"></p>
+    <small class="toca">toca el regalo para abrir tu invitación ✨</small>
+  </section>
+
+  <!-- 2. TÍTULO Y CUENTA REGRESIVA SOBRE EL ÁRBOL 3D -->
+  <header id="titulo">
+    <h1 id="tituloPrincipal"></h1>
+    <h2 id="subtituloEvento"></h2>
+    <div class="countdown" id="countdown" aria-label="Cuenta regresiva para Nochebuena">
+      <div class="cd-item"><span id="cdDias">00</span><small>días</small></div>
+      <div class="cd-item"><span id="cdHoras">00</span><small>hrs</small></div>
+      <div class="cd-item"><span id="cdMin">00</span><small>min</small></div>
+      <div class="cd-item"><span id="cdSeg">00</span><small>seg</small></div>
+    </div>
+    <p class="cd-mensaje oculto" id="cdMensaje"></p>
+  </header>
+
+  <!-- Botones inferiores de navegación -->
+  <nav id="pie" aria-label="Acciones de la invitación">
+    <button class="btn oculto" id="bEncender">Encender la Navidad ✨</button>
+    <button class="btn oculto" id="bVerCarta">💌 Invitación</button>
+    <button class="btn oculto" id="bVerSorpresa">🛷 Nochebuena</button>
+    <button class="btn sec oculto" id="bFuegos" title="Lanzar fuegos navideños">🎆</button>
+  </nav>
+
+  <!-- 3. INTERACCIÓN PREVIA: ENCIENDE LAS LUCES DEL ÁRBOL -->
+  <section class="capa" id="capaLuces">
+    <p class="instruccion" id="instruccionLuces"></p>
+    <div class="arbol-interactivo" id="arbolInteractivo"></div>
+    <p class="contador-luces" id="contadorLuces"></p>
+    <button class="btn oculto" id="bAbrirInvitacion">Abrir mi invitación 💌</button>
+  </section>
+
+  <!-- 4. EL SOBRE Y LA CARTA DE INVITACIÓN OFICIAL -->
+  <section class="capa" id="capaCarta">
+    <div class="sobre-carta" id="sobreCarta" role="button" tabindex="0" aria-label="Abrir sobre de invitación">
+      <div class="sobre" id="sobreSobre">
+        <div class="cuerpo"></div>
+        <div class="solapa"></div>
+        <div class="sello">🎄</div>
+      </div>
+      <p class="para">Tienes una invitación 💌</p>
+      <small class="toca">toca el sobre para abrirla</small>
+    </div>
+
+    <article class="carta">
+      <div class="carta-decoracion" id="cartaDecoracion" aria-hidden="true"></div>
+      <p class="etiqueta-evento" id="etiquetaEvento"></p>
+      <h3 id="saludo"></h3>
+      <div class="texto" id="texto"></div>
+
+      <!-- Tarjeta con los detalles clave de la reunión -->
+      <div class="detalles-evento" id="detallesEvento">
+        <div class="detalle">
+          <span class="detalle-ico">📅</span>
+          <div><strong>Fecha</strong><span id="detFecha"></span></div>
+        </div>
+        <div class="detalle">
+          <span class="detalle-ico">🕘</span>
+          <div><strong>Hora</strong><span id="detHora"></span></div>
+        </div>
+        <div class="detalle">
+          <span class="detalle-ico">📍</span>
+          <div><strong>Lugar</strong><span id="detLugar"></span></div>
+        </div>
+        <div class="detalle" id="filaDetalleExtra">
+          <span class="detalle-ico">🎁</span>
+          <div><strong id="detExtraTitulo">Detalle</strong><span id="detExtra"></span></div>
+        </div>
+      </div>
+
+      <p class="firma" id="firma"></p>
+
+      <div class="acciones-carta">
+        <a class="btn btn-whatsapp" id="bWhatsapp" href="#" target="_blank" rel="noopener noreferrer">✅ Confirmar por WhatsApp</a>
+        <a class="btn sec btn-mapa" id="bMapa" href="#" target="_blank" rel="noopener noreferrer">📍 Ver ubicación</a>
+      </div>
+      <button class="btn btn-cerrar-carta" id="bCerrarCarta">Seguir celebrando ✨</button>
+    </article>
+  </section>
+
+  <!-- 5. SORPRESA ANIMADA: TRINEO DE SANTA + PROGRAMA DE NOCHEBUENA -->
+  <section class="capa" id="capaSorpresa">
+    <h2 class="titulo-sorpresa" id="tituloSorpresa"></h2>
+    <div class="escenario-trineo" id="escenarioTrineo"></div>
+    <div class="programa-lista" id="programaLista"></div>
+    <p class="nota-sorpresa" id="notaSorpresa"></p>
+    <button class="btn oculto" id="bCerrarSorpresa">¡Nos vemos el 24! 🎄</button>
+  </section>
+
+  <!-- Música opcional: coloca tu canción como musica.mp3 en esta carpeta -->
+  <audio id="musica" src="musica.mp3" loop></audio>
+
+  <!-- Three.js para el árbol 3D y nieve -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
