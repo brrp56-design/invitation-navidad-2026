@@ -19,8 +19,8 @@ const CONFIG = {
     fecha: "Jueves 24 de diciembre de 2026",
     hora: "8:00 PM",
     lugar: "Casa de: Papá Julio y Mamá Toribia",
-    detalleExtraTitulo: "Vestimenta e intercambio de regalos",
-    detalleExtra: "Cada familia viene con su color designado y su obsequio para el Intercambio de regalos 2026 🎁"
+    detalleExtraTitulo: "Color familiar y regalos",
+    detalleExtra: "Cada familia viene vestida de su color, trae algo para compartir de ese mismo color y su obsequio para el Intercambio de regalos 2026 🎁"
   },
 
   // Firma al final de la carta
@@ -32,7 +32,7 @@ const CONFIG = {
   // Mensaje de la invitación (100 % familiar)
   carta: [
     "Llega la noche más especial del año y nuestra mayor alegría es celebrarla unidos como familia. Los esperamos en casa de Papá Julio y Mamá Toribia para compartir una Nochebuena llena de abrazos, risas y buenos deseos.",
-    "Recuerden venir vestidos con el color asignado a su familia y traer su obsequio preparado para nuestro esperado Intercambio de regalos 2026 (pueden revisar ambas listas aquí mismo).",
+    "Recuerden venir vestidos con el color asignado a su familia, traer algo rico para compartir de ese mismo color y su obsequio preparado para nuestro esperado Intercambio de regalos 2026 (pueden revisar ambas listas aquí mismo).",
     "¡Nada se compara con celebrar juntos el 24 de diciembre! Los esperamos con el corazón abierto."
   ],
 
@@ -83,7 +83,7 @@ const CONFIG = {
   // Escena sorpresa: programa de la noche
   tituloSorpresa: "Nuestra Nochebuena ✨",
   programa: [
-    { ico: "🥂", titulo: "8:00 PM · Bienvenida en familia", desc: "Nos reunimos en casa de Papá Julio y Mamá Toribia con fotos por color." },
+    { ico: "🥂", titulo: "8:00 PM · Bienvenida en familia", desc: "Nos reunimos en casa de Papá Julio y Mamá Toribia con fotos y algo para compartir del color de cada familia." },
     { ico: "🍽️", titulo: "9:30 PM · Cena de Nochebuena", desc: "Compartimos la mesa y los sabores tradicionales de Navidad." },
     { ico: "🎁", titulo: "11:00 PM · Intercambio de regalos", desc: "Entrega de obsequios, risas y momentos inolvidables." },
     { ico: "🎄", titulo: "12:00 AM · ¡Feliz Navidad!", desc: "Brindis de medianoche y abrazos para toda la familia." }
