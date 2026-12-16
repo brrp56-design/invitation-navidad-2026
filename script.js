@@ -1536,9 +1536,9 @@ function dibujarFuegos() {
 }
 
 /* =====================================================
-   6. MÚSICA NAVIDEÑA COMPLETA Y ARMONIZADA (Celesta + Eco)
+   6. MÚSICA NAVIDEÑA: NOCHE DE PAZ + CHUNTUNQUI NAVIDEÑO
    ===================================================== */
-let audio = null, volumen = null, busEco = null, silencio = false, intervaloMusica = null;
+let audio = null, volumen = null, busEco = null, silencio = false, timerMusica = null, pistaActual = 0;
 
 function iniciarAudio() {
   if (audio) {
@@ -1551,16 +1551,16 @@ function iniciarAudio() {
     volumen.gain.value = .68;
     volumen.connect(audio.destination);
 
-    // Eco cálido y suave tipo sala navideña para la celesta
+    // Eco cálido y suave tipo sala navideña
     const delay = audio.createDelay(1.0);
-    delay.delayTime.value = 0.28;
+    delay.delayTime.value = 0.26;
     const feedback = audio.createGain();
-    feedback.gain.value = 0.28;
+    feedback.gain.value = 0.25;
     const filtro = audio.createBiquadFilter();
     filtro.type = "lowpass";
-    filtro.frequency.value = 2400;
+    filtro.frequency.value = 2500;
     busEco = audio.createGain();
-    busEco.gain.value = 0.32;
+    busEco.gain.value = 0.30;
 
     busEco.connect(delay);
     delay.connect(filtro);
@@ -1595,45 +1595,116 @@ function notaCelesta(frec, inicio, dur, vol = .14) {
   nota(frec * 3, inicio, dur * 0.25, vol * 0.08, "sine", false);
 }
 
-// Arreglo completo y armonizado de "Noche de Paz" (estrofa completa + cierre en octava alta)
+// Timbre de quena / zampoña dulce andina para el Chuntunqui
+function notaQuena(frec, inicio, dur, vol = .14) {
+  if (!audio || !frec) return;
+  const o = audio.createOscillator();
+  const o2 = audio.createOscillator();
+  const g = audio.createGain();
+  o.type = "sine";
+  o2.type = "triangle";
+  o.frequency.value = frec;
+  o2.frequency.value = frec * 2;
+  const g2 = audio.createGain();
+  g2.gain.value = 0.22;
+  g.gain.setValueAtTime(.0001, inicio);
+  g.gain.linearRampToValueAtTime(vol, inicio + .035);
+  g.gain.setValueAtTime(vol * 0.88, inicio + Math.max(.05, dur * 0.72));
+  g.gain.exponentialRampToValueAtTime(.0001, inicio + dur);
+  o.connect(g);
+  o2.connect(g2).connect(g);
+  g.connect(volumen);
+  if (busEco) g.connect(busEco);
+  o.start(inicio); o2.start(inicio);
+  o.stop(inicio + dur + .05); o2.stop(inicio + dur + .05);
+}
+
+// Timbre brillante de charango rasgueado/arpegiado
+function notaCharango(frec, inicio, dur = .28, vol = .065) {
+  if (!audio || !frec) return;
+  const o = audio.createOscillator();
+  const g = audio.createGain();
+  o.type = "triangle";
+  o.frequency.value = frec;
+  g.gain.setValueAtTime(.0001, inicio);
+  g.gain.linearRampToValueAtTime(vol, inicio + .006);
+  g.gain.exponentialRampToValueAtTime(.0001, inicio + dur);
+  o.connect(g);
+  g.connect(volumen);
+  if (busEco) g.connect(busEco);
+  o.start(inicio);
+  o.stop(inicio + dur + .04);
+}
+
+// Bombo andino suave
+function golpeBombo(inicio, vol = .16) {
+  if (!audio) return;
+  const o = audio.createOscillator();
+  const g = audio.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(118, inicio);
+  o.frequency.exponentialRampToValueAtTime(52, inicio + .14);
+  g.gain.setValueAtTime(.0001, inicio);
+  g.gain.linearRampToValueAtTime(vol, inicio + .01);
+  g.gain.exponentialRampToValueAtTime(.0001, inicio + .2);
+  o.connect(g).connect(volumen);
+  o.start(inicio);
+  o.stop(inicio + .22);
+}
+
+// Cascabeles / chajchas navideñas
+let bufChajcha = null;
+function golpeChajcha(inicio, vol = .04) {
+  if (!audio) return;
+  if (!bufChajcha) {
+    const len = Math.floor(audio.sampleRate * .055);
+    bufChajcha = audio.createBuffer(1, len, audio.sampleRate);
+    const d = bufChajcha.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+  }
+  const src = audio.createBufferSource();
+  const hp = audio.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 4600;
+  const g = audio.createGain();
+  g.gain.value = vol;
+  src.buffer = bufChajcha;
+  src.connect(hp).connect(g).connect(volumen);
+  src.start(inicio);
+}
+
+const NOTAS_MUSICALES = {
+  A2: 110.00, B2: 123.47,
+  C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, Gs3: 207.65, A3: 220.00, B3: 246.94,
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, Gs4: 415.30, A4: 440.00, B4: 493.88,
+  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, Gs5: 830.61, A5: 880.00, B5: 987.77,
+  C6: 1046.50
+};
+
+// CANCIÓN 1: Arreglo completo y armonizado de "Noche de Paz" (Celesta)
 function cajaMusicalNavidad() {
   if (!audio || silencio || document.hidden) return;
-  const N = {
-    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
-    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
-    C6: 1046.50
-  };
-  const pulso = 0.44; // tempo tranquilo de vals 3/4
+  const N = NOTAS_MUSICALES;
+  const pulso = 0.44; // vals 3/4
   const t0 = audio.currentTime + 0.18;
 
-  // [pulsoInicio, notaMelodia, notaArmonia, duracionPulsos]
-  // Estrofa completa de "Noche de Paz" en Do mayor (24 compases = 72 pulsos)
   const melodia = [
-    // Frase 1: Noche de paz, noche de amor
     [0, "G4", "E4", 1.5], [1.5, "A4", "F4", 0.5], [2, "G4", "E4", 1], [3, "E4", "C4", 3],
     [6, "G4", "E4", 1.5], [7.5, "A4", "F4", 0.5], [8, "G4", "E4", 1], [9, "E4", "C4", 3],
-    // Frase 2: Todo duerme en derredor
     [12, "D5", "B4", 2], [14, "D5", "B4", 1], [15, "B4", "G4", 3],
     [18, "C5", "G4", 2], [20, "C5", "G4", 1], [21, "G4", "E4", 3],
-    // Frase 3: Entre los astros que esparcen su luz
     [24, "A4", "F4", 2], [26, "A4", "F4", 1], [27, "C5", "A4", 1.5], [28.5, "B4", "G4", 0.5], [29, "A4", "F4", 1],
     [30, "G4", "E4", 1.5], [31.5, "A4", "F4", 0.5], [32, "G4", "E4", 1], [33, "E4", "C4", 3],
-    // Frase 4: Bella anunciando al niñito Jesús
     [36, "A4", "F4", 2], [38, "A4", "F4", 1], [39, "C5", "A4", 1.5], [40.5, "B4", "G4", 0.5], [41, "A4", "F4", 1],
     [42, "G4", "E4", 1.5], [43.5, "A4", "F4", 0.5], [44, "G4", "E4", 1], [45, "E4", "C4", 3],
-    // Frase 5: Brilla la estrella de paz
     [48, "D5", "B4", 2], [50, "D5", "B4", 1], [51, "F5", "D5", 1.5], [52.5, "D5", "B4", 0.5], [53, "B4", "G4", 1],
     [54, "C5", "G4", 3], [57, "E5", "C5", 3],
-    // Frase 6: Brilla la estrella de paz (resolución dulce)
     [60, "C5", "E4", 1.5], [61.5, "G4", "E4", 0.5], [62, "E4", "C4", 1],
     [63, "G4", "D4", 1.5], [64.5, "F4", "D4", 0.5], [65, "D4", "B3", 1],
     [66, "C4", "E4", 4.5],
-    // Destello final cristalino en octava alta
     [70.5, "G5", "E5", 1.2], [72, "C6", "E5", 3.5]
   ];
 
-  // Acompañamiento arpegiado en 3/4 (1 acorde por compás de 3 pulsos)
   const acordes = [
     ["C3", "G3", "C4"], ["C3", "G3", "C4"], ["C3", "G3", "C4"], ["C3", "G3", "C4"],
     ["G3", "B3", "D4"], ["G3", "B3", "D4"], ["C3", "G3", "C4"], ["C3", "G3", "C4"],
@@ -1654,6 +1725,82 @@ function cajaMusicalNavidad() {
     const base = t0 + compas * 3 * pulso;
     triada.forEach((n, idx) => {
       nota(N[n], base + idx * pulso, pulso * 1.9, idx === 0 ? 0.075 : 0.048, "triangle", true);
+    });
+  });
+}
+
+// CANCIÓN 2: Chuntunqui Navideño tradicional en 6/8 (Quena + Charango + Bombo + Cascabeles)
+function chuntunquiNavidad() {
+  if (!audio || silencio || document.hidden) return;
+  const N = NOTAS_MUSICALES;
+  const c = 0.195; // 1 corchea (6 corcheas = 1 compás de 6/8 = 1.17s)
+  const t0 = audio.currentTime + 0.18;
+
+  // Melodía alegre de Chuntunqui en La menor / Do mayor: [corcheaInicio, nota, armonia, durCorcheas]
+  const melodia = [
+    // Tema A (compases 0-3)
+    [0, "E5", "C5", 2], [2, "A5", "E5", 1], [3, "A5", "E5", 1], [4, "G5", "E5", 1], [5, "E5", "C5", 1],
+    [6, "G5", "E5", 2], [8, "E5", "C5", 1], [9, "D5", "B4", 1], [10, "C5", "G4", 2],
+    [12, "D5", "B4", 1], [13, "E5", "C5", 1], [14, "D5", "B4", 1], [15, "C5", "A4", 1], [16, "B4", "Gs4", 2],
+    [18, "A4", "E4", 2], [20, "C5", "A4", 1], [21, "E5", "C5", 3],
+
+    // Tema A repetición con cierre dulce (compases 4-7)
+    [24, "E5", "C5", 2], [26, "A5", "E5", 1], [27, "A5", "E5", 1], [28, "G5", "E5", 1], [29, "E5", "C5", 1],
+    [30, "F5", "C5", 2], [32, "E5", "C5", 1], [33, "D5", "A4", 1], [34, "C5", "G4", 2],
+    [36, "D5", "A4", 1], [37, "C5", "A4", 1], [38, "B4", "Gs4", 1], [39, "C5", "A4", 1], [40, "B4", "Gs4", 1], [41, "Gs4", "E4", 1],
+    [42, "A4", "E4", 3], [45, "A4", "C4", 2],
+
+    // Estribillo B festivo en Do mayor (compases 8-11)
+    [48, "G5", "E5", 2], [50, "G5", "E5", 1], [51, "E5", "C5", 1], [52, "G5", "E5", 1], [53, "A5", "E5", 1],
+    [54, "G5", "D5", 2], [56, "F5", "D5", 1], [57, "E5", "B4", 1], [58, "D5", "B4", 2],
+    [60, "F5", "C5", 2], [62, "F5", "C5", 1], [63, "E5", "C5", 1], [64, "D5", "A4", 1], [65, "C5", "G4", 1],
+    [66, "D5", "B4", 2], [68, "B4", "G4", 1], [69, "C5", "G4", 3],
+
+    // Estribillo B repetición resolviendo en La menor (compases 12-15)
+    [72, "G5", "E5", 2], [74, "G5", "E5", 1], [75, "E5", "C5", 1], [76, "G5", "E5", 1], [77, "A5", "E5", 1],
+    [78, "A5", "F5", 2], [80, "G5", "E5", 1], [81, "F5", "C5", 1], [82, "E5", "C5", 2],
+    [84, "D5", "A4", 1], [85, "E5", "B4", 1], [86, "F5", "D5", 1], [87, "E5", "B4", 1], [88, "D5", "Gs4", 1], [89, "B4", "Gs4", 1],
+    [90, "A4", "E4", 2], [92, "C5", "A4", 1], [93, "A4", "E4", 3],
+
+    // Coda zapateadita final (compases 16-19)
+    [96, "C5", "G4", 1], [97, "E5", "C5", 1], [98, "G5", "E5", 1], [99, "A5", "E5", 2], [101, "G5", "E5", 1],
+    [102, "F5", "C5", 1], [103, "A5", "F5", 1], [104, "G5", "E5", 1], [105, "E5", "C5", 2], [107, "D5", "A4", 1],
+    [108, "E5", "B4", 1], [109, "D5", "B4", 1], [110, "C5", "A4", 1], [111, "B4", "Gs4", 2], [113, "Gs4", "E4", 1],
+    [114, "A4", "E4", 1], [115, "C5", "A4", 1], [116, "E5", "C5", 1], [117, "A5", "E5", 3.5]
+  ];
+
+  // Acordes por compás para el rasgueo de charango + bajo
+  const acordes = [
+    ["A3", "C4", "E4", "A4"], ["C4", "E4", "G4", "C5"], ["E3", "Gs4", "B4", "E4"], ["A3", "C4", "E4", "A4"],
+    ["A3", "C4", "E4", "A4"], ["F3", "A4", "C5", "F4"], ["E3", "Gs4", "B4", "E4"], ["A3", "C4", "E4", "A4"],
+    ["C4", "E4", "G4", "C5"], ["G3", "B4", "D5", "G4"], ["F3", "A4", "C5", "F4"], ["C4", "E4", "G4", "C5"],
+    ["C4", "E4", "G4", "C5"], ["F3", "A4", "C5", "F4"], ["E3", "Gs4", "B4", "E4"], ["A3", "C4", "E4", "A4"],
+    ["C4", "E4", "G4", "C5"], ["F3", "A4", "C5", "F4"], ["E3", "Gs4", "B4", "E4"], ["A3", "C4", "E4", "A4"]
+  ];
+
+  melodia.forEach(([pos, m, h, d]) => {
+    const inicio = t0 + pos * c;
+    const dur = Math.max(0.2, d * c * 1.05);
+    notaQuena(N[m], inicio, dur, 0.135);
+    if (h) nota(N[h], inicio, dur * 0.9, 0.045, "sine", true);
+  });
+
+  // Ritmo característico del Chuntunqui: bombo + chajchas + rasgueo alegre de charango
+  acordes.forEach((ac, compas) => {
+    const base = t0 + compas * 6 * c;
+    // Bombo en tiempos 0 y 4 del 6/8 (pulso sincopado clásico del chuntunqui)
+    golpeBombo(base, 0.15);
+    golpeBombo(base + 3.5 * c, 0.11);
+    // Cascabeles/chajchas suaves
+    golpeChajcha(base + 1 * c, 0.032);
+    golpeChajcha(base + 2 * c, 0.028);
+    golpeChajcha(base + 4 * c, 0.035);
+    golpeChajcha(base + 5 * c, 0.028);
+
+    // Arpegio / rasgueo de charango en 6/8
+    [0, 1, 2, 3, 4, 5].forEach(step => {
+      const notaCh = ac[step % ac.length];
+      notaCharango(N[notaCh], base + step * c, 0.24, step === 0 || step === 3 ? 0.072 : 0.048);
     });
   });
 }
@@ -1679,16 +1826,29 @@ function sonidoExplosion() {
   src.start();
 }
 
+// Alterna automáticamente: 1) Noche de Paz -> 2) Chuntunqui Navideño -> repite
+const LISTA_CANCIONES = [
+  { nombre: "Noche de Paz · Celesta 🎶", durMs: 34500, tocar: cajaMusicalNavidad },
+  { nombre: "Chuntunqui Navideño 🪕🎄", durMs: 25200, tocar: chuntunquiNavidad }
+];
+
+function reproducirSiguientePista() {
+  clearTimeout(timerMusica);
+  const pista = LISTA_CANCIONES[pistaActual % LISTA_CANCIONES.length];
+  $("cancionNombre").textContent = pista.nombre;
+  pista.tocar();
+  pistaActual = (pistaActual + 1) % LISTA_CANCIONES.length;
+  timerMusica = setTimeout(reproducirSiguientePista, pista.durMs);
+}
+
 function musicaDeFondo() {
   const cancion = $("musica");
   cancion.volume = .5;
   cancion.play()
     .then(() => { $("cancionNombre").textContent = CONFIG.cancion; })
     .catch(() => {
-      $("cancionNombre").textContent = "Noche de Paz · Celesta 🎶";
-      cajaMusicalNavidad();
-      clearInterval(intervaloMusica);
-      intervaloMusica = setInterval(cajaMusicalNavidad, 34500);
+      pistaActual = 0;
+      reproducirSiguientePista();
     })
     .finally(() => $("sonando").classList.add("mostrar"));
 }
