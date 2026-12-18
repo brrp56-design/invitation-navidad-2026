@@ -605,6 +605,8 @@ canvas.webgl-bg {
 .esfera-btn:hover { transform: scale(1.12); }
 .esfera-btn .esfera-halo {
   opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
   transition: opacity .45s;
 }
 .esfera-btn .esfera-bola {
@@ -1052,7 +1054,7 @@ canvas.webgl-bg {
   transition: opacity .65s ease, transform .65s ease;
 }
 .programa-item.ver { opacity: 1; transform: none; }
-.programa-ico { font-size: 24px; flex-shrink: 0; }
+.programa-item .programa-ico { font-size: 24px; line-height: 1; opacity: 1; flex-shrink: 0; }
 .programa-item strong {
   display: block;
   font-size: 14px;
@@ -1099,6 +1101,10 @@ canvas.webgl-bg {
   .panel-intercambio {
     order: 3;
     max-height: 390px;
+  }
+  .btn-cerrar-carta {
+    order: 4;
+    justify-self: center;
   }
   .buscador-intercambio {
     font-size: 16px;

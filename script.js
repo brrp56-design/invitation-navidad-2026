@@ -2090,6 +2090,16 @@ activarClickYTeclado($("sobreCarta"), () => {
   }, 1150));
 });
 
+// En celular el botón va después de las dos listas; en computadora, dentro de la carta
+const vistaAngosta = window.matchMedia("(max-width: 1020px)");
+function ubicarBotonCerrar() {
+  const destino = vistaAngosta.matches ? $("cartaLayout") : document.querySelector("#cartaLayout .carta");
+  destino.appendChild($("bCerrarCarta"));
+}
+ubicarBotonCerrar();
+if (vistaAngosta.addEventListener) vistaAngosta.addEventListener("change", ubicarBotonCerrar);
+else vistaAngosta.addListener(ubicarBotonCerrar);
+
 $("bCerrarCarta").addEventListener("click", () => {
   limpiarTiempos(tiemposCarta);
   $("capaCarta").classList.remove("activa");
